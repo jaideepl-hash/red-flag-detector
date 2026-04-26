@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red Flag Detector</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+    .container { max-width: 980px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin-bottom: 8px; }
+    .sub { color: #94a3b8; margin-bottom: 24px; }
+    .panel { background: #111827; border: 1px solid #1f2937; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    input, button { font-size: 16px; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
+    input { width: 180px; background: #0b1220; color: #e2e8f0; }
+    button { background: #2563eb; color: white; cursor: pointer; margin-left: 8px; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .score { font-size: 44px; font-weight: bold; }
+    .muted { color: #94a3b8; }
+    .flag { border-left: 4px solid #f59e0b; padding-left: 12px; margin-bottom: 12px; }
+    details { margin: 8px 0; }
+    a { color: #60a5fa; }
+    .error { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Red Flag Detector</h1>
+    <div class="sub">Retail-focused screening for US-listed companies and ADRs using public sources.</div>
+
+    <div class="panel">
+      <label for="ticker">Ticker:</label>
+      <input id="ticker" placeholder="AAPL" maxlength="10" />
+      <button id="runBtn">Analyze</button>
+      <span id="status" class="muted"></span>
+      <div class="muted" style="margin-top: 8px;">Checks last 4 quarters. Evidence includes SEC links and dates.</div>
+    </div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    const runBtn = document.getElementById('runBtn');
+    const ticker = document.getElementById('ticker');
+    const statusEl = document.getElementById('status');
+    const results = document.getElementById('results');
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function render(data) {
+      const topFlags = (data.topFlags || []).map(flag => `
+        <div class="flag">
+          <div><strong>${esc(flag.title)}</strong> <span class="muted">(${esc(flag.severity)})</span></div>
+          <div>${esc(flag.whyFlagged)}</div>
+          <ul>
+            ${(flag.evidence || []).map(e => `<li><a href="${esc(e.url)}" target="_blank" rel="noreferrer">${esc(e.source)}</a> · ${esc(e.date || 'n/a')} ${e.form ? `· ${esc(e.form)}` : ''}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      const categories = Object.entries(data.categoryScores || {}).map(([k,v]) => `<li>${esc(k)}: <strong>${esc(v)}</strong></li>`).join('');
+
+      const details = (data.detailedReport || []).map(item => `
+        <details>
+          <summary>${esc(item.category)} — ${esc(item.check)}</summary>
+          <div>${esc(item.outcome)}</div>
+          ${item.evidence?.length ? `<ul>${item.evidence.map(e => `<li><a href="${esc(e.url)}" target="_blank" rel="noreferrer">${esc(e.source)}</a> · ${esc(e.date || 'n/a')}</li>`).join('')}</ul>` : ''}
+        </details>
+      `).join('');
+
+      results.innerHTML = `
+        <div class="panel">
+          <div class="muted">${esc(data.companyName)} (${esc(data.ticker)}) · Last analyzed: ${esc(data.analyzedAt)}</div>
+          <div class="score">${esc(data.overallScore)}</div>
+          <div class="muted">Higher = more red-flag risk</div>
+        </div>
+
+        <div class="panel">
+          <h3>Top 3 Red Flags</h3>
+          ${topFlags || '<div class="muted">No major red flags triggered from available data.</div>'}
+        </div>
+
+        <div class="panel">
+          <h3>Category Scores</h3>
+          <ul>${categories}</ul>
+        </div>
+
+        <div class="panel">
+          <h3>Detailed Report</h3>
+          ${details || '<div class="muted">No detailed checks generated.</div>'}
+        </div>
+
+        <div class="panel muted">
+          Limitations: ${esc((data.limitations || []).join(' | '))}
+        </div>
+      `;
+    }
+
+    runBtn.addEventListener('click', async () => {
+      const t = ticker.value.trim().toUpperCase();
+      if (!t) return;
+      runBtn.disabled = true;
+      statusEl.textContent = ' Fetching and analyzing...';
+      results.innerHTML = '';
+      try {
+        const res = await fetch(`/api/analyze?ticker=${encodeURIComponent(t)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Analysis failed');
+        render(data);
+        statusEl.textContent = ' Done';
+      } catch (err) {
+        statusEl.textContent = '';
+        results.innerHTML = `<div class="panel error">${esc(err.message)}</div>`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
