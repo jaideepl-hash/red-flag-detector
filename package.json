@@ -1,0 +1,10 @@
+{
+  "name": "red-flag-detector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Single-page red flag detector for US listed companies and ADRs.",
+  "scripts": {
+    "start": "vercel dev",
+    "check": "node --check api/analyze.js && node --check api/lib/sec.js && node --check api/lib/rules.js"
+  }
+}
