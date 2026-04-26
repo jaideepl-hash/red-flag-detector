@@ -14,13 +14,27 @@ Single-page web app for screening US-listed companies (including ADRs) by ticker
 - SEC submissions feed
 - SEC filing documents (10-K, 10-Q, 8-K, Form 4, DEF 14A, NT forms)
 
-## Run locally
-```bash
-npm run check
-vercel dev
-```
-
-Then open `http://localhost:3000`.
+## Quick start (local)
+1. Install dependencies/tools:
+   - Node.js 18+
+   - Vercel CLI (`npm i -g vercel`)
+2. Optional: copy env template and set contact info for SEC User-Agent.
+   ```bash
+   cp .env.example .env.local
+   ```
+3. Run preflight checks.
+   ```bash
+   npm run preflight
+   ```
+4. Run syntax checks.
+   ```bash
+   npm run check
+   ```
+5. Start the app.
+   ```bash
+   npm run dev
+   ```
+6. Open `http://localhost:3000`.
 
 ## Deploy
 Deploy directly on Vercel as a static + serverless project.

@@ -2,7 +2,8 @@ const {
   resolveTicker,
   getSubmissions,
   getRecentFilings,
-  filingUrl
+  filingUrl,
+  getUserAgent
 } = require('./lib/sec');
 const {
   detectInsiderSelling,
@@ -14,7 +15,7 @@ const {
 async function fetchTextSample(url) {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'red-flag-detector/1.0 (public tooling)' }
+      headers: { 'User-Agent': getUserAgent() }
     });
     if (!res.ok) return '';
     const txt = await res.text();

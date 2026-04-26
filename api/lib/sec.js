@@ -1,11 +1,16 @@
 const SEC_BASE = 'https://data.sec.gov';
 const SEC_ARCHIVES = 'https://www.sec.gov/Archives';
-const USER_AGENT = 'red-flag-detector/1.0 (public tooling; contact: example@example.com)';
+
+function getUserAgent() {
+  const appName = process.env.APP_USER_AGENT_NAME || 'red-flag-detector';
+  const email = process.env.SEC_USER_AGENT_EMAIL || 'no-contact-provided@example.com';
+  return `${appName}/1.0 (${email})`;
+}
 
 async function secFetchJson(url) {
   const res = await fetch(url, {
     headers: {
-      'User-Agent': USER_AGENT,
+      'User-Agent': getUserAgent(),
       'Accept-Encoding': 'gzip, deflate',
       Accept: 'application/json'
     }
@@ -61,5 +66,6 @@ module.exports = {
   getSubmissions,
   getRecentFilings,
   filingUrl,
-  secFetchJson
+  secFetchJson,
+  getUserAgent
 };
